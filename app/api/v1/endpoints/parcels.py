@@ -167,3 +167,34 @@ def admin_update_parcel(
     db.commit()
     return updated
 
+
+@router.delete("/{parcel_id}", response_model=SuccessResponse)
+def admin_delete_parcel(
+    parcel_id: int,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Admin: delete a parcel and its related records."""
+    from app.models.agent_assignment import AgentAssignment
+    from app.models.parcel_status_history import ParcelStatusHistory
+    from app.models.payment import Payment
+    from app.models.review import Review
+
+    parcel = parcel_service.get_parcel_by_id(db, parcel_id)
+    db.query(ParcelStatusHistory).filter(ParcelStatusHistory.parcel_id == parcel_id).delete()
+    db.query(AgentAssignment).filter(AgentAssignment.parcel_id == parcel_id).delete()
+    db.query(Payment).filter(Payment.parcel_id == parcel_id).delete()
+    db.query(Review).filter(Review.parcel_id == parcel_id).delete()
+    db.delete(parcel)
+    log_action(
+        db,
+        user_id=admin.id,
+        action="admin.delete_parcel",
+        resource_type="Parcel",
+        resource_id=parcel_id,
+        ip_address=get_client_ip(request),
+    )
+    db.commit()
+    return SuccessResponse(message="Parcel deleted successfully.")
+
