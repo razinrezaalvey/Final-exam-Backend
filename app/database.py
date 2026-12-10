@@ -7,12 +7,23 @@ SQLALCHEMY_DATABASE_URL = 'postgresql://postgres.oqlrprxthyllastssesc:finalexamb
 db_url = SQLALCHEMY_DATABASE_URL
 try:
     import psycopg
+    if db_url.startswith("postgresql://"):
+        db_url = db_url.replace("postgresql://", "postgresql+psycopg://", 1)
 except ImportError:
     if db_url.startswith("postgresql://"):
         db_url = db_url.replace("postgresql://", "postgresql+psycopg2://", 1)
 
-engine = create_engine(db_url)
+engine = create_engine(db_url, pool_pre_ping=True)
 
 sessionLocal = sessionmaker(autoflush=False, autocommit=False, bind=engine)
+SessionLocal = sessionLocal
 
 Base = declarative_base()
+
+
+def get_db():
+    db = sessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
