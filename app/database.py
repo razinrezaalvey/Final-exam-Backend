@@ -5,7 +5,7 @@ from sqlalchemy.ext.declarative import declarative_base
 
 SQLALCHEMY_DATABASE_URL = os.getenv(
     "DATABASE_URL",
-    "postgresql://postgres.fxvqhchohsayfkfdllnx:swiftcourier12345%23@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres",
+    "postgresql://postgres.fxvqhchohsayfkfdllnx:swiftcourier12345#@aws-0-ap-northeast-1.pooler.supabase.com:5432/postgres",
 )
 
 db_url = SQLALCHEMY_DATABASE_URL
