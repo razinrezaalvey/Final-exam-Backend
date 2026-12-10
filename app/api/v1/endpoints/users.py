@@ -120,3 +120,60 @@ def update_user(
     db.commit()
     return user
 
+
+@router.delete("/{user_id}", response_model=SuccessResponse)
+def delete_user(
+    user_id: int,
+    request: Request,
+    admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    """Admin: delete a user and related records."""
+    from app.core.exceptions import BadRequestError
+    from app.models.agent_assignment import AgentAssignment
+    from app.models.agent_profile import AgentProfile
+    from app.models.audit_log import AuditLog
+    from app.models.notification import Notification
+    from app.models.parcel import Parcel
+    from app.models.parcel_status_history import ParcelStatusHistory
+    from app.models.password_reset_token import PasswordResetToken
+    from app.models.payment import Payment
+    from app.models.refresh_token import RefreshToken
+    from app.models.review import Review
+
+    if user_id == admin.id:
+        raise BadRequestError("You cannot delete your own admin account.")
+
+    user = user_service.get_user_by_id(db, user_id)
+
+    db.query(Parcel).filter(Parcel.agent_id == user_id).update({Parcel.agent_id: None})
+    user_parcel_ids = [p.id for p in db.query(Parcel.id).filter(Parcel.customer_id == user_id).all()]
+    if user_parcel_ids:
+        db.query(ParcelStatusHistory).filter(ParcelStatusHistory.parcel_id.in_(user_parcel_ids)).delete(synchronize_session=False)
+        db.query(AgentAssignment).filter(AgentAssignment.parcel_id.in_(user_parcel_ids)).delete(synchronize_session=False)
+        db.query(Payment).filter(Payment.parcel_id.in_(user_parcel_ids)).delete(synchronize_session=False)
+        db.query(Review).filter(Review.parcel_id.in_(user_parcel_ids)).delete(synchronize_session=False)
+        db.query(Parcel).filter(Parcel.id.in_(user_parcel_ids)).delete(synchronize_session=False)
+
+    db.query(ParcelStatusHistory).filter(ParcelStatusHistory.changed_by_id == user_id).update({ParcelStatusHistory.changed_by_id: None})
+    db.query(AgentAssignment).filter(AgentAssignment.agent_id == user_id).delete()
+    db.query(AgentAssignment).filter(AgentAssignment.assigned_by == user_id).update({AgentAssignment.assigned_by: None})
+    db.query(AgentProfile).filter(AgentProfile.user_id == user_id).delete()
+    db.query(Review).filter(Review.customer_id == user_id).delete()
+    db.query(RefreshToken).filter(RefreshToken.user_id == user_id).delete()
+    db.query(PasswordResetToken).filter(PasswordResetToken.user_id == user_id).delete()
+    db.query(Notification).filter(Notification.user_id == user_id).delete()
+    db.query(AuditLog).filter(AuditLog.user_id == user_id).update({AuditLog.user_id: None})
+
+    db.delete(user)
+    log_action(
+        db,
+        user_id=admin.id,
+        action="admin.delete_user",
+        resource_type="User",
+        resource_id=user_id,
+        ip_address=get_client_ip(request),
+    )
+    db.commit()
+    return SuccessResponse(message="User deleted successfully.")
+
