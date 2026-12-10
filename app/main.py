@@ -15,6 +15,8 @@ from app.database import Base, engine
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    from scripts.seed_db import seed
+    seed()
     yield
 
 
