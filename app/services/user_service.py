@@ -2,8 +2,9 @@
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import ConflictError, NotFoundError
+from app.core.exceptions import BadRequestError, ConflictError, NotFoundError
 from app.core.security import hash_password, verify_password
+from app.models.agent_profile import AgentProfile, AvailabilityStatus
 from app.models.user import User, UserRole
 from app.schemas.user import AdminCreateUserRequest, AdminUpdateUserRequest, UserUpdateRequest, ChangePasswordRequest
 
@@ -67,6 +68,23 @@ def admin_update_user(db: Session, user_id: int, data: AdminUpdateUserRequest) -
         user.is_active = data.is_active
     if data.is_verified is not None:
         user.is_verified = data.is_verified
+    if data.role is not None:
+        if user.role == UserRole.admin and data.role != UserRole.admin:
+            raise BadRequestError("Cannot change an administrator's role.")
+        user.role = data.role
+        if data.role == UserRole.agent:
+            existing_profile = (
+                db.query(AgentProfile)
+                .filter(AgentProfile.user_id == user.id)
+                .first()
+            )
+            if not existing_profile:
+                db.add(
+                    AgentProfile(
+                        user_id=user.id,
+                        availability_status=AvailabilityStatus.available,
+                    )
+                )
     db.commit()
     db.refresh(user)
     return user

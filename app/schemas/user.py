@@ -95,6 +95,7 @@ class AdminUpdateUserRequest(BaseModel):
     phone: str | None = Field(default=None, max_length=30)
     is_active: bool | None = None
     is_verified: bool | None = None
+    role: UserRole | None = None
 
 
 class ChangePasswordRequest(BaseModel):
