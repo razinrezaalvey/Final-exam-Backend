@@ -76,9 +76,13 @@ def assign_parcel_to_agent(
     if parcel is None:
         raise NotFoundError("Parcel")
 
-    if parcel.delivery_status != DeliveryStatus.confirmed:
+    if parcel.delivery_status not in (
+        DeliveryStatus.pending,
+        DeliveryStatus.confirmed,
+        DeliveryStatus.assigned,
+    ):
         raise BadRequestError(
-            f"Parcel must be in 'confirmed' status to assign. Current: {parcel.delivery_status}"
+            f"Cannot assign agent when parcel is '{parcel.delivery_status.value}'."
         )
 
     agent_user: User | None = db.get(User, data.agent_id)
@@ -88,17 +92,15 @@ def assign_parcel_to_agent(
     if not agent_user.is_active:
         raise BadRequestError("Agent account is deactivated.")
 
-    existing = db.query(AgentAssignment).filter(
+    db.query(AgentAssignment).filter(
         AgentAssignment.parcel_id == parcel_id,
         AgentAssignment.assignment_status == AssignmentStatus.pending,
-    ).first()
-    if existing:
-        raise ConflictError("Parcel already has a pending assignment.")
-
+    ).update({"assignment_status": AssignmentStatus.rejected})
 
     if assigned_by.role == UserRole.agent and assigned_by.id == data.agent_id:
         raise ForbiddenError("Agents cannot assign parcels to themselves.")
 
+    old_status = parcel.delivery_status.value
     assignment = AgentAssignment(
         parcel_id=parcel_id,
         agent_id=data.agent_id,
@@ -113,7 +115,7 @@ def assign_parcel_to_agent(
     history = ParcelStatusHistory(
         parcel_id=parcel_id,
         updated_by=assigned_by.id,
-        old_status=DeliveryStatus.confirmed.value,
+        old_status=old_status,
         new_status=DeliveryStatus.assigned.value,
         note=f"Assigned to agent #{data.agent_id}",
     )

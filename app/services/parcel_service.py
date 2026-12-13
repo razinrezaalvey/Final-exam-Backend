@@ -125,12 +125,13 @@ def update_parcel_status(
     if old_status == new_status:
         raise BadRequestError("Parcel is already in this status.")
 
-    allowed = VALID_STATUS_TRANSITIONS.get(old_status, [])
-    if new_status not in allowed:
-        raise BadRequestError(
-            f"Cannot transition from '{old_status}' to '{new_status}'. "
-            f"Allowed: {[s.value for s in allowed]}"
-        )
+    if acting_user.role != UserRole.admin:
+        allowed = VALID_STATUS_TRANSITIONS.get(old_status, [])
+        if new_status not in allowed:
+            raise BadRequestError(
+                f"Cannot transition from '{old_status}' to '{new_status}'. "
+                f"Allowed: {[s.value for s in allowed]}"
+            )
 
     if acting_user.role == UserRole.customer:
         if new_status != DeliveryStatus.cancelled:
