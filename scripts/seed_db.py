@@ -14,7 +14,7 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")
 from app.database import SessionLocal
 from app.models.user import User, UserRole
 from app.models.platform_setting import PlatformSetting
-from app.core.security import hash_password
+from app.core.security import hash_password, verify_password
 
 
 DEFAULT_SETTINGS = [
@@ -74,7 +74,13 @@ def seed():
             db.add(admin)
             print(f"Created initial admin user: {admin_email} (password: {admin_pass})")
         else:
-            print(f"Admin user already exists: {admin_email}")
+            if not verify_password(admin_pass, existing_admin.hashed_password):
+                existing_admin.hashed_password = hash_password(admin_pass)
+                print(f"Updated admin password hash for: {admin_email}")
+            existing_admin.is_active = True
+            existing_admin.is_verified = True
+            existing_admin.role = UserRole.admin
+            print(f"Admin user verified: {admin_email}")
 
         db.commit()
         print("Database seeding completed successfully.")

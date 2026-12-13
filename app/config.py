@@ -24,7 +24,7 @@ class Settings(BaseSettings):
         le=30
     )
 
-    ALLOWED_ORIGINS: str = "http://localhost:5173"
+    ALLOWED_ORIGINS: str = "http://localhost:5173,https://final-exam-frontand-2.onrender.com"
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -44,7 +44,7 @@ class Settings(BaseSettings):
     @property
     def allowed_origins_list(self) -> list[str]:
         return [
-            origin.strip()
+            origin.strip().rstrip("/")
             for origin in self.ALLOWED_ORIGINS.split(",")
             if origin.strip()
         ]

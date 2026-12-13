@@ -1,12 +1,8 @@
-import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.declarative import declarative_base
 
-SQLALCHEMY_DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://postgres.moqogrwalzjltmqduxxc:Alvwekhgaskdjfg@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres",
-)
+SQLALCHEMY_DATABASE_URL = "postgresql://postgres.moqogrwalzjltmqduxxc:Alvwekhgaskdjfg@aws-1-ap-southeast-1.pooler.supabase.com:5432/postgres"
 
 db_url = SQLALCHEMY_DATABASE_URL
 try:
