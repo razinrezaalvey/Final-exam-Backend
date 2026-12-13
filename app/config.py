@@ -43,11 +43,18 @@ class Settings(BaseSettings):
 
     @property
     def allowed_origins_list(self) -> list[str]:
-        return [
+        origins = [
             origin.strip().rstrip("/")
             for origin in self.ALLOWED_ORIGINS.split(",")
             if origin.strip()
         ]
+        for required_origin in (
+            "http://localhost:5173",
+            "https://final-exam-frontand-2.onrender.com",
+        ):
+            if required_origin not in origins:
+                origins.append(required_origin)
+        return origins
 
 
 settings = Settings()
