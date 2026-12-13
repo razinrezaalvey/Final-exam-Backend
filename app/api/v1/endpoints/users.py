@@ -155,7 +155,7 @@ def delete_user(
         db.query(Review).filter(Review.parcel_id.in_(user_parcel_ids)).delete(synchronize_session=False)
         db.query(Parcel).filter(Parcel.id.in_(user_parcel_ids)).delete(synchronize_session=False)
 
-    db.query(ParcelStatusHistory).filter(ParcelStatusHistory.changed_by_id == user_id).update({ParcelStatusHistory.changed_by_id: None})
+    db.query(ParcelStatusHistory).filter(ParcelStatusHistory.updated_by == user_id).update({ParcelStatusHistory.updated_by: None})
     db.query(AgentAssignment).filter(AgentAssignment.agent_id == user_id).delete()
     db.query(AgentAssignment).filter(AgentAssignment.assigned_by == user_id).update({AgentAssignment.assigned_by: None})
     db.query(AgentProfile).filter(AgentProfile.user_id == user_id).delete()
