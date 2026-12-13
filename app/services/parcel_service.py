@@ -125,15 +125,13 @@ def update_parcel_status(
     if old_status == new_status:
         raise BadRequestError("Parcel is already in this status.")
 
-    if acting_user.role != UserRole.admin:
+    if acting_user.role == UserRole.customer:
         allowed = VALID_STATUS_TRANSITIONS.get(old_status, [])
         if new_status not in allowed:
             raise BadRequestError(
                 f"Cannot transition from '{old_status}' to '{new_status}'. "
                 f"Allowed: {[s.value for s in allowed]}"
             )
-
-    if acting_user.role == UserRole.customer:
         if new_status != DeliveryStatus.cancelled:
             raise ForbiddenError("Customers can only cancel parcels.")
         if old_status not in CUSTOMER_CANCELLABLE_STATUSES:
@@ -147,16 +145,24 @@ def update_parcel_status(
     elif acting_user.role == UserRole.agent:
         if parcel.agent_id != acting_user.id:
             raise ForbiddenError("This parcel is not assigned to you.")
-        agent_allowed_transitions = {
-            DeliveryStatus.assigned: [DeliveryStatus.picked_up],
-            DeliveryStatus.picked_up: [DeliveryStatus.in_transit],
-            DeliveryStatus.in_transit: [DeliveryStatus.out_for_delivery],
-            DeliveryStatus.out_for_delivery: [DeliveryStatus.delivered, DeliveryStatus.failed],
-        }
-        agent_allowed = agent_allowed_transitions.get(old_status, [])
-        if new_status not in agent_allowed:
+        if old_status in (
+            DeliveryStatus.delivered,
+            DeliveryStatus.cancelled,
+            DeliveryStatus.returned,
+        ):
+            raise BadRequestError(
+                f"Cannot change status after parcel is '{old_status.value}'."
+            )
+        agent_allowed_targets = (
+            DeliveryStatus.picked_up,
+            DeliveryStatus.in_transit,
+            DeliveryStatus.out_for_delivery,
+            DeliveryStatus.delivered,
+            DeliveryStatus.failed,
+        )
+        if new_status not in agent_allowed_targets:
             raise ForbiddenError(
-                f"Agent cannot perform this transition: {old_status} -> {new_status}"
+                f"Agent cannot set status to '{new_status.value}'."
             )
 
     elif acting_user.role == UserRole.admin:
